@@ -31,7 +31,8 @@ public class CommunicationTopologyConfig {
         List<Declarable> declarables = new ArrayList<>();
         List<MessagingProperties.QueueConfig> colas = List.of(
                 p.queues().boletinGenerado(), p.queues().nota(),
-                p.queues().asistencia(), p.queues().evaluacion()
+                p.queues().asistencia(), p.queues().evaluacion(),
+                p.queues().comunicado()
         );
 
         for (MessagingProperties.QueueConfig q : colas) {

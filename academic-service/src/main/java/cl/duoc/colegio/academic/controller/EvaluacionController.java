@@ -16,6 +16,10 @@ public class EvaluacionController {
     private final EvaluacionRepository evaluacionRepository;
     private final EvaluacionService evaluacionService;
 
+    @GetMapping
+    public List<Evaluacion> listar() {
+        return evaluacionRepository.findAll();
+    }
 
     @PostMapping
     public Evaluacion crearEvaluacion(@RequestBody Evaluacion evaluacion) {

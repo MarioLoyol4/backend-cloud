@@ -1,5 +1,6 @@
 package cl.duoc.colegio.communication.service;
 
+import cl.duoc.colegio.communication.messaging.producer.ComunicadoEventPublisher;
 import cl.duoc.colegio.communication.model.Comunicado;
 import cl.duoc.colegio.communication.repository.ComunicadoRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,11 +21,14 @@ class ComunicadoServiceTest {
     @Mock
     private ComunicadoRepository comunicadoRepository;
 
+    @Mock
+    private ComunicadoEventPublisher eventPublisher;
+
     private ComunicadoService comunicadoService;
 
     @BeforeEach
     void setUp() {
-        comunicadoService = new ComunicadoService(comunicadoRepository);
+        comunicadoService = new ComunicadoService(comunicadoRepository, eventPublisher);
     }
 
     @Test

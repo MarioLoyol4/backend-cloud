@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-
-
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +27,6 @@ import java.util.Map;
 @RequestMapping("/api/bff/dashboard")
 @RequiredArgsConstructor
 public class DashboardController {
-
 
     private final MicroservicioClient client;
     private final IdentidadService identidadService;
@@ -40,8 +39,6 @@ public class DashboardController {
 
     @Value("${services.communication.url}")
     private String communicationUrl;
-
-
 
     @GetMapping("/estudiante/{id}")
     @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE', 'APPROLE_APODERADO')")
@@ -65,11 +62,11 @@ public class DashboardController {
         Map<String, Object> respuesta = new HashMap<>();
         respuesta.put("notas",
                 client.llamarSeguro("academic-service", academicUrl + "/api/notas/estudiante/" + id));
-        respuesta.put("anotaciones" ,
+        respuesta.put("anotaciones",
                 client.llamarSeguro("attendance-service", attendanceUrl + "/api/anotaciones/estudiante/" + id));
         respuesta.put("historialAsistencias",
                 client.llamarSeguro("attendance-service", attendanceUrl + "/api/asistencias/estudiante/" + id));
-        respuesta.put("comunicados" ,
+        respuesta.put("comunicados",
                 client.llamarSeguro("communication-service", communicationUrl + "/api/comunicados/destinatario/APODERADOS"));
 
         return ResponseEntity.ok(respuesta);
@@ -104,91 +101,107 @@ public class DashboardController {
         return ResponseEntity.ok(respuesta);
     }
 
-        @GetMapping("/asignaturas")
-        @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-        public ResponseEntity<?> listarAsignaturas() {
-                return ResponseEntity.ok(client.llamarSeguro("academic-service", academicUrl + "/api/asignaturas"));
+    @GetMapping("/asignaturas")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> listarAsignaturas() {
+        return ResponseEntity.ok(client.llamarSeguro("academic-service", academicUrl + "/api/asignaturas"));
+    }
+
+    @GetMapping("/evaluaciones")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> listarEvaluaciones() {
+        return ResponseEntity.ok(client.llamarSeguro("academic-service", academicUrl + "/api/evaluaciones"));
+    }
+
+    @PostMapping("/asistencias")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> registrarAsistencia(@RequestBody Map<String, Object> asistencia) {
+        try {
+            Object respuesta = client.llamarConCircuitBreaker(
+                    "attendance-service",
+                    attendanceUrl + "/api/asistencias",
+                    asistencia);
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "No se pudo registrar la asistencia"));
         }
+    }
 
-        @GetMapping("/evaluaciones")
-        @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-        public ResponseEntity<?> listarEvaluaciones() {
-                return ResponseEntity.ok(client.llamarSeguro("academic-service", academicUrl + "/api/evaluaciones"));
+    @PostMapping("/anotaciones")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> registrarAnotacion(@RequestBody Map<String, Object> anotacion) {
+        try {
+            Object respuesta = client.llamarConCircuitBreaker(
+                    "attendance-service",
+                    attendanceUrl + "/api/anotaciones",
+                    anotacion);
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "No se pudo registrar la anotación"));
         }
+    }
 
-        @PostMapping("/asistencias")
-        @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-        public ResponseEntity<?> registrarAsistencia(@RequestBody Map<String, Object> asistencia) {
-                try {
-                        Object respuesta = client.llamarConCircuitBreaker(
-                                        "attendance-service",
-                                        attendanceUrl + "/api/asistencias",
-                                        asistencia);
-                        return ResponseEntity.ok(respuesta);
-                } catch (Exception e) {
-                        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                                        .body(Map.of("error", "No se pudo registrar la asistencia"));
-                }
+    @PostMapping("/comunicados")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> publicarComunicado(@RequestBody Map<String, Object> comunicado) {
+        try {
+            Object respuesta = client.llamarConCircuitBreaker(
+                    "communication-service",
+                    communicationUrl + "/api/comunicados",
+                    comunicado);
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "No se pudo publicar el comunicado"));
         }
+    }
 
-        @PostMapping("/anotaciones")
-        @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-        public ResponseEntity<?> registrarAnotacion(@RequestBody Map<String, Object> anotacion) {
-                try {
-                        Object respuesta = client.llamarConCircuitBreaker(
-                                        "attendance-service",
-                                        attendanceUrl + "/api/anotaciones",
-                                        anotacion);
-                        return ResponseEntity.ok(respuesta);
-                } catch (Exception e) {
-                        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                                        .body(Map.of("error", "No se pudo registrar la anotación"));
-                }
+    @PostMapping("/evaluaciones")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> crearEvaluacion(@RequestBody Map<String, Object> evaluacion) {
+        try {
+            Object respuesta = client.llamarConCircuitBreaker(
+                    "academic-service",
+                    academicUrl + "/api/evaluaciones",
+                    evaluacion);
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "No se pudo crear la evaluación"));
         }
+    }
 
-        @PostMapping("/comunicados")
-        @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-        public ResponseEntity<?> publicarComunicado(@RequestBody Map<String, Object> comunicado) {
-                try {
-                        Object respuesta = client.llamarConCircuitBreaker(
-                                        "communication-service",
-                                        communicationUrl + "/api/comunicados",
-                                        comunicado);
-                        return ResponseEntity.ok(respuesta);
-                } catch (Exception e) {
-                        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                                        .body(Map.of("error", "No se pudo publicar el comunicado"));
-                }
+    @PostMapping("/notas")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> registrarNota(@RequestBody Map<String, Object> nota) {
+        try {
+            Object respuesta = client.llamarConCircuitBreaker(
+                    "academic-service",
+                    academicUrl + "/api/notas",
+                    nota);
+            return ResponseEntity.ok(respuesta);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "No se pudo registrar la nota"));
         }
+    }
 
-        @PostMapping("/evaluaciones")
-        @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-        public ResponseEntity<?> crearEvaluacion(@RequestBody Map<String, Object> evaluacion) {
-                try {
-                        Object respuesta = client.llamarConCircuitBreaker(
-                                        "academic-service",
-                                        academicUrl + "/api/evaluaciones",
-                                        evaluacion);
-                        return ResponseEntity.ok(respuesta);
-                } catch (Exception e) {
-                        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                                        .body(Map.of("error", "No se pudo crear la evaluación"));
-                }
+    @PostMapping("/boletines/{estudianteId}")
+    @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
+    public ResponseEntity<?> solicitarBoletin(@PathVariable Long estudianteId,
+                                              Authentication authentication) {
+        try {
+            String solicitadoPor = URLEncoder.encode(authentication.getName(), StandardCharsets.UTF_8);
+            Object respuesta = client.llamarConCircuitBreaker(
+                    "academic-service",
+                    academicUrl + "/api/boletines/" + estudianteId + "?solicitadoPor=" + solicitadoPor,
+                    Map.of());
+            return ResponseEntity.accepted().body(respuesta);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("error", "No se pudo solicitar el boletín"));
         }
-
-            @PostMapping("/notas")
-            @PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
-            public ResponseEntity<?> registrarNota(@RequestBody Map<String, Object> nota) {
-                    try {
-                            Object respuesta = client.llamarConCircuitBreaker(
-                                            "academic-service",
-                                            academicUrl + "/api/notas",
-                                            nota);
-                            return ResponseEntity.ok(respuesta);
-                    } catch (Exception e) {
-                            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                                            .body(Map.of("error", "No se pudo registrar la nota"));
-                    }
-            }
-
+    }
 }

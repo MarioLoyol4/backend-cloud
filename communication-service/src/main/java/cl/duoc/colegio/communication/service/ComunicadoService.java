@@ -1,9 +1,9 @@
 package cl.duoc.colegio.communication.service;
 
+import cl.duoc.colegio.communication.messaging.producer.ComunicadoEventPublisher;
 import cl.duoc.colegio.communication.model.Comunicado;
 import cl.duoc.colegio.communication.repository.ComunicadoRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,14 +12,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ComunicadoService {
 
-
     private final ComunicadoRepository comunicadoRepository;
+    private final ComunicadoEventPublisher eventPublisher;
 
     public Comunicado publicar(Comunicado comunicado) {
-        return comunicadoRepository.save(comunicado);
+        Comunicado guardado = comunicadoRepository.save(comunicado);
+        eventPublisher.comunicadoPublicado(guardado);
+        return guardado;
     }
 
-    public List<Comunicado> getTodos(){
+    public List<Comunicado> getTodos() {
         return comunicadoRepository.findAll();
     }
 

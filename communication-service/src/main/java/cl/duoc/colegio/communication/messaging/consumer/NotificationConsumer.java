@@ -46,4 +46,9 @@ public class NotificationConsumer {
                 log.info("[NOTIFICACIÓN] Boletín de {}: promedio general {}, detalle {}",
                         evento.estudianteNombre(), evento.promedioGeneral(), evento.detalle()));
     }
+    @RabbitListener(queues = "${app.messaging.queues.comunicado.name}", ackMode = "MANUAL")
+    public void escucharComunicado(Message message, Channel channel) throws IOException {
+        ackHandler.handle(message, channel, ComunicadoPublicadoEvent.class, evento ->
+                log.info("[NOTIFICACIÓN] Nuevo comunicado {} para {}", evento.titulo(), evento.destinatario()));
+    }
 }

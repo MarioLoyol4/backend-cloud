@@ -26,7 +26,8 @@ public class BffRabbitAdminController {
     public ResponseEntity<Object> proxyRabbitAdmin(HttpServletRequest request, @RequestBody(required = false) Object body) {
         // Redirige las peticiones desde /api/bff/rabbit/* hacia /api/rabbit/* en el puerto 8084
         String path = request.getRequestURI().replace("/api/bff/rabbit", "/api/rabbit");
-        String url = rabbitAdminUrl + path;
+        String query = request.getQueryString() != null ? "?" + request.getQueryString() : "";
+        String url = rabbitAdminUrl + path + query;
 
         // Inyecta el encabezado de seguridad interna requerido por rabbit-admin-service
         HttpHeaders headers = new HttpHeaders();
