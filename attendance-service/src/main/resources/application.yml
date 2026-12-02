@@ -7,6 +7,17 @@ spring:
     virtual-host: ${RABBIT_VHOST:/}
     ssl:
       enabled: ${RABBIT_SSL:false}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092,localhost:9093,localhost:9094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        linger.ms: 5
+        spring.json.type.mapping: asistencia:cl.duoc.colegio.attendance.kafka.dto.AsistenciaEventoDto
 
 app:
   messaging:
@@ -16,3 +27,6 @@ app:
       asistencia:
         name: notificaciones.asistencia.queue
         routing-key: asistencia.ausente
+  kafka:
+    topics:
+      asistencia: colegio.asistencia.eventos

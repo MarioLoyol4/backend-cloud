@@ -6,6 +6,7 @@ import cl.duoc.colegio.academic.model.Nota;
 import cl.duoc.colegio.academic.repository.EstudianteRepository;
 import cl.duoc.colegio.academic.repository.EvaluacionRepository;
 import cl.duoc.colegio.academic.repository.NotaRepository;
+import cl.duoc.colegio.academic.service.NotaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,9 @@ import static org.mockito.Mockito.*;
 class NotaControllerTest {
 
     @Mock
+    private NotaService notaService;
+
+    @Mock
     private NotaRepository notaRepository;
 
     @Mock
@@ -35,7 +39,7 @@ class NotaControllerTest {
 
     @BeforeEach
     void setUp() {
-        notaController = new NotaController(notaRepository, estudianteRepository, evaluacionRepository);
+        notaController = new NotaController(notaRepository, estudianteRepository, evaluacionRepository, notaService);
     }
 
     @Test
@@ -63,12 +67,12 @@ class NotaControllerTest {
 
         when(estudianteRepository.findById(1L)).thenReturn(Optional.of(estudiante));
         when(evaluacionRepository.findById(2L)).thenReturn(Optional.of(evaluacion));
-        when(notaRepository.save(nota)).thenReturn(nota);
+        when(notaService.registrarNota(nota)).thenReturn(nota);
 
         Nota resultado = notaController.guardar(nota);
 
         assertEquals(6.5, resultado.getValor());
-        verify(notaRepository, times(1)).save(nota);
+        verify(notaService, times(1)).registrarNota(nota);
     }
 
     @Test

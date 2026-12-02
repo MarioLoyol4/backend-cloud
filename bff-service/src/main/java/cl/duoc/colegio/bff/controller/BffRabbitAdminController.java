@@ -10,11 +10,11 @@ import org.springframework.web.client.RestTemplate;
 
 @RestController
 @RequestMapping("/api/bff/rabbit")
-@PreAuthorize("hasAuthority('APPROLE_ADMIN')")
+@PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
 @RequiredArgsConstructor
 public class BffRabbitAdminController {
 
-    @Value("${services.rabbit-admin.url:http://localhost:8084}")
+    @Value("${RABBIT_ADMIN_SERVICE_URL:http://localhost:8084}")
     private String rabbitAdminUrl;
 
     @Value("${internal.api.key:secret-key-colegio}")
@@ -26,7 +26,8 @@ public class BffRabbitAdminController {
     public ResponseEntity<Object> proxyRabbitAdmin(HttpServletRequest request, @RequestBody(required = false) Object body) {
         // Redirige las peticiones desde /api/bff/rabbit/* hacia /api/rabbit/* en el puerto 8084
         String path = request.getRequestURI().replace("/api/bff/rabbit", "/api/rabbit");
-        String url = rabbitAdminUrl + path;
+        String query = request.getQueryString() != null ? "?" + request.getQueryString() : "";
+        String url = rabbitAdminUrl + path + query;
 
         // Inyecta el encabezado de seguridad interna requerido por rabbit-admin-service
         HttpHeaders headers = new HttpHeaders();

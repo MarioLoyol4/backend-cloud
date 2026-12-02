@@ -1,5 +1,6 @@
 package cl.duoc.colegio.attendance.controller;
 
+import cl.duoc.colegio.attendance.kafka.producer.AsistenciaKafkaPublisher;
 import cl.duoc.colegio.attendance.messaging.producer.AsistenciaEventPublisher;
 import cl.duoc.colegio.attendance.model.Asistencia;
 import cl.duoc.colegio.attendance.repository.AsistenciaRepository;
@@ -15,10 +16,13 @@ public class AsistenciaController {
 
     private final AsistenciaRepository asistenciaRepository;
     private final AsistenciaEventPublisher eventPublisher;
+    private final AsistenciaKafkaPublisher kafkaPublisher;
+
     @PostMapping
-    public Asistencia registrar(@RequestBody Asistencia asistencia){
+    public Asistencia registrar(@RequestBody Asistencia asistencia) {
         Asistencia guardada = asistenciaRepository.save(asistencia);
         eventPublisher.asistenciaRegistrada(guardada);
+        kafkaPublisher.publicar(guardada);
         return guardada;
     }
 

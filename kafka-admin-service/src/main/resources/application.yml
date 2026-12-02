@@ -1,0 +1,12 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: kafka-admin-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092,localhost:9093,localhost:9094}
+
+internal:
+  api:
+    key: ${INTERNAL_API_KEY:colegio-ohiggins-internal-2024}

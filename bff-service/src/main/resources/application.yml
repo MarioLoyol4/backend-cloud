@@ -1,6 +1,8 @@
 services:
   rabbit-admin:
     url: ${RABBIT_ADMIN_SERVICE_URL:http://localhost:8084}
+  kafka-admin:
+    url: ${KAFKA_ADMIN_SERVICE_URL:http://localhost:8085}
 
 internal:
   api:

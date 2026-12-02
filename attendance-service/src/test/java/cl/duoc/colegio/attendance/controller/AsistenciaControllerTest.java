@@ -1,5 +1,6 @@
 package cl.duoc.colegio.attendance.controller;
 
+import cl.duoc.colegio.attendance.kafka.producer.AsistenciaKafkaPublisher;
 import cl.duoc.colegio.attendance.messaging.producer.AsistenciaEventPublisher;
 import cl.duoc.colegio.attendance.model.Asistencia;
 import cl.duoc.colegio.attendance.repository.AsistenciaRepository;
@@ -26,11 +27,14 @@ class AsistenciaControllerTest {
     @Mock
     private AsistenciaEventPublisher eventPublisher;
 
+    @Mock
+    private AsistenciaKafkaPublisher kafkaPublisher;
+
     private AsistenciaController asistenciaController;
 
     @BeforeEach
     void setUp() {
-        asistenciaController = new AsistenciaController(asistenciaRepository, eventPublisher);
+        asistenciaController = new AsistenciaController(asistenciaRepository, eventPublisher, kafkaPublisher);
     }
 
     @Test
@@ -59,6 +63,7 @@ class AsistenciaControllerTest {
         assertEquals("PRESENTE", resultado.getEstado());
         verify(asistenciaRepository, times(1)).save(asistenciaNueva);
         verify(eventPublisher, times(1)).asistenciaRegistrada(asistenciaGuardada);
+        verify(kafkaPublisher, times(1)).publicar(asistenciaGuardada);
     }
 
     @Test
@@ -131,5 +136,6 @@ class AsistenciaControllerTest {
         assertEquals("AUSENTE", resultado.getEstado());
         verify(asistenciaRepository, times(1)).save(asistenciaNueva);
         verify(eventPublisher, times(1)).asistenciaRegistrada(asistenciaGuardada);
+        verify(kafkaPublisher, times(1)).publicar(asistenciaGuardada);
     }
 }
