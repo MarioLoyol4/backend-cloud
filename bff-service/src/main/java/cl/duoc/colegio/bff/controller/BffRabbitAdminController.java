@@ -10,11 +10,11 @@ import org.springframework.web.client.RestTemplate;
 
 @RestController
 @RequestMapping("/api/bff/rabbit")
-@PreAuthorize("hasAuthority('APPROLE_ADMIN')")
+@PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
 @RequiredArgsConstructor
 public class BffRabbitAdminController {
 
-    @Value("${services.rabbit-admin.url:http://localhost:8084}")
+    @Value("${RABBIT_ADMIN_SERVICE_URL:http://localhost:8084}")
     private String rabbitAdminUrl;
 
     @Value("${internal.api.key:secret-key-colegio}")

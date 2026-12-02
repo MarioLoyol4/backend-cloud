@@ -10,10 +10,10 @@ import org.springframework.web.client.RestTemplate;
 
 @RestController
 @RequestMapping("/api/bff/kafka")
-@PreAuthorize("hasAuthority('APPROLE_ADMIN')")
+@PreAuthorize("hasAnyAuthority('APPROLE_ADMIN', 'APPROLE_DOCENTE')")
 public class BffKafkaAdminController {
 
-    @Value("${services.kafka-admin.url:http://localhost:8085}")
+    @Value("${KAFKA_ADMIN_SERVICE_URL:http://localhost:8085}")
     private String kafkaAdminUrl;
 
     @Value("${internal.api.key:secret-key-colegio}")

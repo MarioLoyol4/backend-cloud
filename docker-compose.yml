@@ -90,6 +90,7 @@ services:
     restart: always
     environment:
       - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
+      - SPRING_RABBITMQ_HOST=rabbit1
       - SPRING_RABBITMQ_ADDRESSES=rabbit1:5672,rabbit2:5672,rabbit3:5672
       - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
     depends_on:
@@ -175,6 +176,8 @@ services:
       - SERVICES_ACADEMIC_URL=http://academic-service:8081
       - SERVICES_ATTENDANCE_URL=http://attendance-service:8082
       - SERVICES_COMMUNICATION_URL=http://communication-service:8083
+      - RABBIT_ADMIN_SERVICE_URL=http://rabbit-admin-service:8084
+      - KAFKA_ADMIN_SERVICE_URL=http://kafka-admin-service:8085
       - JWT_SECRET=${JWT_SECRET:-clave-super-secreta-del-colegio-ohiggins-2024}
       - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
     depends_on:
