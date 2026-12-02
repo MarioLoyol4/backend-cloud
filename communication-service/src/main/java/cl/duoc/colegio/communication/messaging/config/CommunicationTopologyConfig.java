@@ -16,18 +16,20 @@ public class CommunicationTopologyConfig {
     }
 
     @Bean
-    public TopicExchange retryExchange(MessagingProperties props) {
-        return new TopicExchange(props.exchanges().retry(), true, false);
+    public DirectExchange retryExchange(MessagingProperties props) {
+        return new DirectExchange(props.exchanges().retry(), true, false);
     }
 
     @Bean
-    public TopicExchange dlxExchange(MessagingProperties props) {
-        return new TopicExchange(props.exchanges().dlx(), true, false);
+    public DirectExchange dlxExchange(MessagingProperties props) {
+        return new DirectExchange(props.exchanges().dlx(), true, false);
     }
 
     @Bean
-    public Declarables colasDeNegocio(MessagingProperties p, TopicExchange eventosExchange,
-                                      TopicExchange retryExchange, TopicExchange dlxExchange) {
+    public Declarables colasDeNegocio(MessagingProperties p,
+                                      TopicExchange eventosExchange,
+                                      DirectExchange retryExchange,
+                                      DirectExchange dlxExchange) {
         List<Declarable> declarables = new ArrayList<>();
         List<MessagingProperties.QueueConfig> colas = List.of(
                 p.queues().boletinGenerado(), p.queues().nota(),
