@@ -1,23 +1,170 @@
-version: '3.8'
+name: backend-cloud
+
 services:
+  # --- INFRAESTRUCTURA DE MENSAJERÍA ---
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.3
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - kafka-net
+
+  kafka-1:
+    image: confluentinc/cp-kafka:7.5.3
+    restart: unless-stopped
+    depends_on: [zookeeper]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:29092,EXTERNAL://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_HEAP_OPTS: '-Xms256m -Xmx384m'
+    networks:
+      - kafka-net
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.5.3
+    restart: unless-stopped
+    depends_on: [zookeeper]
+    environment:
+      KAFKA_BROKER_ID: 2
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:29092,EXTERNAL://localhost:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_HEAP_OPTS: '-Xms256m -Xmx384m'
+    networks:
+      - kafka-net
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.5.3
+    restart: unless-stopped
+    depends_on: [zookeeper]
+    environment:
+      KAFKA_BROKER_ID: 3
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:29092,EXTERNAL://localhost:9094
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_HEAP_OPTS: '-Xms256m -Xmx384m'
+    networks:
+      - kafka-net
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: colegio
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:29092,kafka-2:29092,kafka-3:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    networks:
+      - kafka-net
+
+  # --- MICROSERVICIOS ADMIN DE MENSAJERÍA ---
+  rabbit-admin-service:
+    build: ./rabbit-admin-service
+    restart: always
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
+      - SPRING_RABBITMQ_ADDRESSES=rabbit1:5672,rabbit2:5672,rabbit3:5672
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
+    depends_on:
+      - rabbit1
+    networks:
+      - kafka-net
+
+  kafka-admin-service:
+    build: ./kafka-admin-service
+    restart: always
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:29092,kafka-2:29092,kafka-3:29092
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
+    depends_on:
+      - kafka-1
+    networks:
+      - kafka-net
+
+  # --- MICROSERVICIOS CORE ---
   academic-service:
     build: ./academic-service
     restart: always
     environment:
       - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:29092,kafka-2:29092,kafka-3:29092
+      - SPRING_RABBITMQ_ADDRESSES=rabbit1:5672,rabbit2:5672,rabbit3:5672
+      - RABBIT_ADMIN_SERVICE_URL=http://rabbit-admin-service:8084
+      - KAFKA_ADMIN_SERVICE_URL=http://kafka-admin-service:8085
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
+    depends_on:
+      - kafka-1
+      - rabbit1
+      - rabbit-admin-service
+      - kafka-admin-service
+    networks:
+      - kafka-net
 
   attendance-service:
     build: ./attendance-service
     restart: always
     environment:
       - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:29092,kafka-2:29092,kafka-3:29092
+      - SPRING_RABBITMQ_ADDRESSES=rabbit1:5672,rabbit2:5672,rabbit3:5672
+      - RABBIT_ADMIN_SERVICE_URL=http://rabbit-admin-service:8084
+      - KAFKA_ADMIN_SERVICE_URL=http://kafka-admin-service:8085
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
+    depends_on:
+      - kafka-1
+      - rabbit1
+      - rabbit-admin-service
+      - kafka-admin-service
+    networks:
+      - kafka-net
 
   communication-service:
     build: ./communication-service
     restart: always
     environment:
       - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:29092,kafka-2:29092,kafka-3:29092
+      - SPRING_RABBITMQ_ADDRESSES=rabbit1:5672,rabbit2:5672,rabbit3:5672
+      - RABBIT_ADMIN_SERVICE_URL=http://rabbit-admin-service:8084
+      - KAFKA_ADMIN_SERVICE_URL=http://kafka-admin-service:8085
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
+    depends_on:
+      - kafka-1
+      - rabbit1
+      - rabbit-admin-service
+      - kafka-admin-service
+    networks:
+      - kafka-net
 
+  # --- API GATEWAY / BFF ---
   bff-service:
     build: ./bff-service
     restart: always
@@ -25,10 +172,18 @@ services:
       - "9090:9090"
     environment:
       - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m
-      - services.academic.url=http://academic-service:8081
-      - services.attendance.url=http://attendance-service:8082
-      - services.communication.url=http://communication-service:8083
+      - SERVICES_ACADEMIC_URL=http://academic-service:8081
+      - SERVICES_ATTENDANCE_URL=http://attendance-service:8082
+      - SERVICES_COMMUNICATION_URL=http://communication-service:8083
+      - JWT_SECRET=${JWT_SECRET:-clave-super-secreta-del-colegio-ohiggins-2024}
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:-colegio-ohiggins-internal-2024}
     depends_on:
       - academic-service
       - attendance-service
       - communication-service
+    networks:
+      - kafka-net
+
+networks:
+  kafka-net:
+    driver: bridge
