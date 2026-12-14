@@ -46,9 +46,9 @@ public class IdentidadService {
             return new Perfil(
                     (String) datos.get("referenciaId"),
                     (String) datos.get("rol"),
-                    datos.get("estudiantesACargo") != null
-                            ? (List<Long>) datos.get("estudiantesACargo")
-                            : List.of()
+                    datos.get("estudiantesACargo") instanceof List<?> ids
+                            ? ids.stream().map(id -> ((Number) id).longValue()).toList()
+                            : List.<Long>of()
             );
         }
         throw new IllegalStateException("No se pudo resolver el perfil académico para " + email);
