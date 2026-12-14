@@ -92,6 +92,7 @@ public class AuthAcademicController {
         return ResponseEntity.status(401).body(Map.of(ERROR_KEY, ERROR_MSG_CREDENTIALS));
     }
     @GetMapping("/perfil")
+    @Transactional
     public ResponseEntity<?> obtenerPerfilPorEmail(@RequestParam String email) {
         var apoderado = apoderadoRepository.findByEmail(email);
         if (apoderado.isPresent()) {
